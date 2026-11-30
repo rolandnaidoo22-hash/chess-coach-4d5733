@@ -135,7 +135,7 @@ function open(){ css(); const p=U().show("study52"); p.classList.add("st52"); le
   p.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const [u,s]=b.dataset.r.split("|"); study(u,s); });
   $("st52go").onclick=()=>{ const u=$("st52u").value.trim().replace(/^@/,""); if(!/^[A-Za-z0-9_-]{2,30}$/.test(u)){ $("st52m").textContent="Please type a username (letters, numbers, - or _)."; return; } study(u,src); }; }
 async function study(user,src,force){ css(); const p=U().show("study52"); p.classList.add("st52"); let d=load(user,src);
-  if(!d||force){ p.innerHTML=`<h2>🔍 ${E_(user)}</h2><div class="card"><b id="st52t">Reading public games…</b><div style="height:10px;background:#eee;border-radius:5px;margin-top:6px;overflow:hidden"><i id="st52f" style="display:block;height:100%;width:5%;background:#d4af37"></i></div></div><div class="row"><button class="bt" id="st52b">‹ Back</button></div>`;
+  if(!d||force){ p.innerHTML=`<h2>🔍 ${E_(user)}</h2><div class="card"><b id="st52t">Reading public games…</b><div style="height:10px;background:#eee;border-radius:5px;margin-top:6px;overflow:hidden"><i id="st52f" style="display:block;height:100%;width:5%;background:#d4af37"></i></div></div><div class="row"><button class="bt" id="st52b">Study someone else</button></div>`;
     $("st52b").onclick=open;
     const r=await fetchAll(user,src,(t,f)=>{ $("st52t")&&($("st52t").textContent=t); $("st52f")&&($("st52f").style.width=Math.round(f*100)+"%"); });
     if(!r.games.length){ if($("st52t")) $("st52t").textContent=(r.notes.join(" ")||"No public games found for this player."); return; }

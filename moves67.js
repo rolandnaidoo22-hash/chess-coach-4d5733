@@ -30,6 +30,7 @@ body.cr67m section.main .side{position:fixed!important;left:0;right:0;bottom:0;t
 body.cr67m .side>[data-cr67p]{display:none!important}
 body.cr67m[data-cr67t=coach] .side>[data-cr67p=coach],body.cr67m[data-cr67t=moves] .side>[data-cr67p=moves],body.cr67m[data-cr67t=feel] .side>[data-cr67p=feel],body.cr67m[data-cr67t=tools] .side>[data-cr67p=tools]{display:block!important}
 body.cr67m[data-cr67t=tools] .side>#tools16[data-cr67p]{display:flex!important;flex-wrap:wrap}
+body.cr67m .side>#trybar:not(.on){display:none!important}
 body.cr67m #movecard>.top,body.cr67m #movecard>.expl{display:none}
 #cr67feel,#cr67set{display:none}
 body:not(.hs-review) #rv59g,body.nogame #rv59g{display:none!important}`;

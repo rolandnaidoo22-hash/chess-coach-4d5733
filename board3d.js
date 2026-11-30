@@ -63,8 +63,8 @@ B3D.applyToon=applyToon;
 
 // "Board style" picker replaces the old 3D checkbox on the home screen
 function picker(){ document.querySelectorAll(".set3d").forEach(d=>{ const m=mode();
-  if(!d.classList.contains("bs21")){ d.classList.add("bs21"); d.innerHTML=`<b>♟ Board style</b><div class="bs21r" role="radiogroup" aria-label="Board style">
-   <button type="button" data-bs="flat" role="radio">▦ Flat<small>classic 2D</small></button><button type="button" data-bs="stand" role="radio">♞ Standing<small>tilted pieces</small></button><button type="button" data-bs="gl" role="radio">♛ 3D<small>wooden board</small></button><button type="button" data-bs="toon" role="radio">🎨 Watercolour<small>storybook</small></button></div>`;
+  if(!d.classList.contains("bs21")){ d.classList.add("bs21"); d.innerHTML=`<b>${(window.CRIcon&&CRIcon.pawn)||"♟"} Board style</b><div class="bs21r" role="radiogroup" aria-label="Board style">
+   <button type="button" data-bs="flat" role="radio">${(window.CRIcon&&CRIcon.board)||"▦"} Flat<small>classic 2D</small></button><button type="button" data-bs="stand" role="radio">${(window.CRIcon&&CRIcon.pawn)||"♞"} Standing<small>tilted pieces</small></button><button type="button" data-bs="gl" role="radio">${(window.CRIcon&&CRIcon.cube)||"♛"} 3D<small>wooden board</small></button><button type="button" data-bs="toon" role="radio">🎨 Watercolour<small>storybook</small></button></div>`;
    d.addEventListener("click",e=>{ const b=e.target.closest("[data-bs]"); if(b){ e.stopPropagation(); setMode(b.dataset.bs); } }); }
   d.querySelectorAll("[data-bs]").forEach(b=>{ const on=b.dataset.bs===m; b.classList.toggle("on",on); b.setAttribute("aria-checked",on); }); }); }
 function want(svg){ return mode()==="gl"&&document.body.classList.contains("p3d")&&!B3D.failed&&svg.isConnected&&svg.classList.contains("b3d")&&!svg.classList.contains("flat3d"); }
