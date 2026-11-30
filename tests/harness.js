@@ -5,7 +5,8 @@ module.exports=function load(){
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
   const lib=scripts.find(s=>s.startsWith("var exports={},module={exports:exports};"));
   const an=scripts.find(s=>s.startsWith("/* In-browser game analyzer"));
-  const book=(html.match(/<script type="application\/json" id="book-data">([\s\S]*?)<\/script>/)||[])[1];
+  /* v87: the book lives in its own file now (book-data.json); older pages had it inline */
+  const book=(html.match(/<script type="application\/json" id="book-data"[^>]*>([^<]+)<\/script>/)||[])[1]||fs.readFileSync(path.join(__dirname,"..","book-data.json"),"utf8");
   const win={}; win.window=win; win.document={getElementById:id=>id==="book-data"&&book?{textContent:book}:null};
   const ctx=vm.createContext(Object.assign(win,{console,Math,JSON,Set,Map,Uint32Array,atob:s=>Buffer.from(s,"base64").toString("binary"),performance:{now:()=>Date.now()},setTimeout,localStorage:{getItem(){return null},setItem(){}}}));
   vm.runInContext(lib,ctx); vm.runInContext(an,ctx);
