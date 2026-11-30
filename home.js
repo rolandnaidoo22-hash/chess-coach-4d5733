@@ -164,6 +164,7 @@ function addMood(g){
   const ph=$("mood64"); if(ph) ph.querySelectorAll("[data-tg=diary]").forEach(a=>a.onclick=e=>{ e.preventDefault(); try{ window.CRMind64&&CRMind64.diary(); }catch(x){} }); }
 function paint(){ const g=$("hsG"); if(!g) return; g.textContent="";
   const name=greetName(), task=todayTask();
+  if(window.CRH89){ try{ CRH89.paint(g,{name,task,note:coachNote(),openTile,setMode}); addMarkers(g); addMood(g); try{ window.CRMind64&&CRMind64.refresh(); }catch(e){} return; }catch(e){ console.error(e); g.textContent=""; } } /* v89: black and gold home (home89.js) */
   const hi=document.createElement("p"); hi.className="hsHi"; hi.textContent=name?"Hi "+name:"Hi"; g.appendChild(hi);
   const lede=document.createElement("p"); lede.className="hsLede"; lede.textContent="Here's one thing for today."; g.appendChild(lede);
   const coach=document.createElement("div"); coach.className="hsCard hsCoach";
