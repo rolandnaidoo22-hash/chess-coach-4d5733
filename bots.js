@@ -23,7 +23,7 @@ const CSS=`.bk70{display:inline-flex;align-items:center;min-height:44px;padding:
 html.dark-mode .p52 .card,html.dark-mode .p52 .lt,html.dark-mode .p52 .bt:not(.go),html.dark-mode .p52 input,html.dark-mode .p52 textarea{background:#262626;color:#eee;border-color:#3a3a3a}
 #open52{max-width:560px;margin-left:auto;margin-right:auto}#open52 .bd{max-width:none;width:100%}
 #bots52 .playlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:12px;align-items:start}
-#bots52 .bd{width:min(100%,calc(100dvh - 220px));max-width:720px}
+#bots52 .bd{width:min(100%,calc(100dvh - 290px));max-width:720px}
 #bots52 .b52side{min-width:0}#bots52 .b52side b{display:block;margin-bottom:6px}
 #bots52 .b52ml{font-family:inherit;font-size:15px;background:#f7f5f0;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:min(70vh,640px);overflow:auto;line-height:1.65}
 #bots52 .b52ml .now{background:#fff3cd;border-radius:6px;font-weight:700;padding:0 4px}
@@ -101,7 +101,7 @@ function start(bot,me){ const p=show("bots52"), C=CH(); if(bot.adaptive&&window.
    <div class="pb69" id="b69top"><span class="av sm">${bot.avatar}</span><b>${E_(bot.name)}</b><small>${bot.adaptive?"Level "+bot.level:bot.elo}</small><span class="th69" id="b69th" aria-live="polite"></span></div>
    <div class="bd" id="b52bd"></div>
    <div class="pb69" id="b69me"><span class="av sm">🙂</span><b>${E_(myN)}</b><small>${RN&&RN.r?RN.r:""}</small><span class="th69" id="b69turn"></span></div>
-   <div class="ctl69"><button id="b69res"><span>🏳</span>Resign</button><button id="b52undo"><span>↶</span>Undo</button><button id="b52flip"><span>⇅</span>Flip</button><button id="b69hint"><span>💡</span>Hint</button><button id="b52new"><span>⟲</span>New</button></div>
+   <div class="ctl69"><button id="b69res"><span>🏳</span>Resign</button><button id="b52undo"><span>${(window.CRIcon&&CRIcon.undo)||"↶"}</span>Undo</button><button id="b52flip"><span>${(window.CRIcon&&CRIcon.flip)||"⇅"}</span>Flip</button><button id="b69hint"><span>💡</span>Hint</button><button id="b52new"><span>${(window.CRIcon&&CRIcon.reset)||"⟲"}</span>New</button></div>
    <div class="msg" id="b52msg"></div><div id="b52warn"></div><div id="b52ask" class="b57ask"></div>
    <div class="say"><span class="av sm">${bot.avatar}</span><span class="bub" id="b52say"></span></div></div>
    <div class="b52side card"><b>Moves</b><div class="b52ml" id="b52ml"></div></div></div>

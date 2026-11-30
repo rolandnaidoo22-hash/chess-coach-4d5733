@@ -88,12 +88,12 @@ function load(){ try{ return clean(JSON.parse(localStorage.getItem(KEY))); }catc
 function save(){ if(!G) return; try{ localStorage.setItem(KEY,JSON.stringify({v:1,start:G.st.start,moves:G.st.moves,idx:G.st.idx,orient:G.st.orient})); }catch(e){} }
 function rebuild(){ G.line=line(G.st); G.g=gameAt(G.st); }
 function open(){ css(); const p=U().show("fb84");
-  p.innerHTML=`<h2>♜ Practice board</h2><p class="mute">Move the pieces for both sides. Tap a piece, then a square, or drag it.</p>
+  p.innerHTML=`<h2>${(window.CRIcon&&CRIcon.board)||"♜"} Practice board</h2><p class="mute">Move the pieces for both sides. Tap a piece, then a square, or drag it.</p>
    <div class="fb84lay"><div>
     <div class="fb84msg" id="fb84msg" aria-live="polite"></div><div class="fb84note" id="fb84note"></div>
     <div class="bd" id="fb84bd"></div>
     <div class="fb84pr" id="fb84pr" hidden></div>
-    <div class="fb84ctl" id="fb84ctl"><button type="button" id="fb84undo" aria-label="Undo"><span>↶</span>Undo</button><button type="button" id="fb84redo" aria-label="Redo"><span>↷</span>Redo</button><button type="button" id="fb84flip" aria-label="Flip board"><span>⇅</span>Flip</button><button type="button" id="fb84reset" aria-label="Reset"><span>⟲</span>Reset</button></div>
+    <div class="fb84ctl" id="fb84ctl"><button type="button" id="fb84undo" aria-label="Undo"><span>${(window.CRIcon&&CRIcon.undo)||"↶"}</span>Undo</button><button type="button" id="fb84redo" aria-label="Redo"><span>${(window.CRIcon&&CRIcon.redo)||"↷"}</span>Redo</button><button type="button" id="fb84flip" aria-label="Flip board"><span>${(window.CRIcon&&CRIcon.flip)||"⇅"}</span>Flip</button><button type="button" id="fb84reset" aria-label="Reset"><span>${(window.CRIcon&&CRIcon.reset)||"⟲"}</span>Reset</button></div>
     <div class="fb84set" id="fb84set" hidden></div>
    </div><div class="fb84side" id="fb84side">
     <div class="card"><b>Moves</b><div class="fb84ml" id="fb84ml"></div></div>

@@ -23,6 +23,7 @@ body.hs-app #hs .hsP{display:none!important}
 #hs{padding:4px 0 16px}#hs h1{font-size:22px;margin:6px 0 2px;display:flex;align-items:center;gap:8px;letter-spacing:-.02em}#hs h1 small{font-size:12px;background:#262421;color:#fff;border-radius:6px;padding:2px 7px;font-weight:700}
 #hs .hsSub{color:var(--mute);margin:0 0 12px;font-size:14px}
 .hsT{min-height:calc(100dvh - 36px);display:flex;flex-direction:column}
+@media(min-width:900px){.hsT{min-height:0}.hsGrow{flex:0 0 12px}}
 .hsG{display:flex;flex-direction:column;flex:1}
 .hsHi{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:10px 0 0}
 .hsLede{color:var(--mute);margin:2px 0 14px;font-size:14px}
@@ -85,11 +86,12 @@ const NEED_NAME={games:"My games",trap:"Trap Radar",puzzles:"Mistake puzzles",v4
 function T(){ return window.Trainer; }
 function closeAll(){ try{ window.CRLearn&&CRLearn.close(); }catch(e){} try{ window.CR52&&CR52.closeAll(); }catch(e){} try{ T()&&T().close(); }catch(e){} try{ window.PatternsUI&&PatternsUI.close(); }catch(e){} try{ window.Coach17&&Coach17.hide&&Coach17.hide(); }catch(e){} const p=$("paste"); if(p) p.classList.remove("open","gopen"); }
 function openReviewForm(){ const p=$("paste"); if(p&&(B.classList.contains("nogame")||!chosen)) p.classList.add("open"); }
-function setMode(m,push){ if(!MODES.includes(m)) m="home"; mode=m; B.classList.add("hs-on"); MODES.forEach(x=>B.classList.toggle("hs-"+x,x===m)); B.classList.toggle("hs-game",chosen&&!B.classList.contains("nogame"));
+function setMode(m,push){ if(!MODES.includes(m)) m="home"; const prev=mode; mode=m; B.classList.add("hs-on"); MODES.forEach(x=>B.classList.toggle("hs-"+x,x===m)); B.classList.toggle("hs-game",chosen&&!B.classList.contains("nogame"));
   const h=$("hsPt"); if(h) h.textContent=TITLES[m]||""; if(m==="home"){ paint(); window.scrollTo(0,0); }
   if(m==="more"){ paintMore(); window.scrollTo(0,0); }
   if(m==="plan"){ paintPlan(); window.scrollTo(0,0); }
   if(m==="review") openReviewForm();
+  if(m!==prev&&(m==="set"||m==="goal"||m==="app")) window.scrollTo(0,0); /* v88: a new screen always opens at the top */
   if(push&&m!=="home"){ try{ history.pushState({hs:m},""); }catch(e){} } }
 function coachSub(){ const c=$("co17go"); const t=c&&c.innerText.split("\n").map(x=>x.trim()).filter(Boolean); return t&&t[1]?t[1]:"Today's 30-minute plan"; }
 function goalSub(){ try{ const g=+JSON.parse(localStorage.getItem("chessReview.wish.goal.v1")); return g?`Your goal: ${g}`:"Set a rating to aim for"; }catch(e){ return "Set a rating to aim for"; } }
@@ -98,7 +100,7 @@ function podSub(){ try{ const lp=JSON.parse(localStorage.getItem("chessReview.lp
 function greetName(){ try{ const i=(window.CRUser&&CRUser.info&&CRUser.info())||{}; let raw=String(i.cc||i.li||localStorage.getItem("chessReview.username")||"").trim(); if(!raw) return ""; if(/^[a-z0-9_]+$/.test(raw)) raw=raw.charAt(0).toUpperCase()+raw.slice(1); return raw; }catch(e){ return ""; } }
 function hasName(){ try{ const i=(window.CRUser&&CRUser.info&&CRUser.info())||{}; return !!(i.cc||i.li||(localStorage.getItem("chessReview.username")||"").trim()); }catch(e){ return false; } }
 function lastGame(){ try{ const list=window.ReviewApp&&ReviewApp.loadGames(); if(!list||!list.length) return null; const g=list[0], d=g.data||{}, meta=d.meta||{}; let opening=String(meta.opening||"").replace(/[’']/g,"").trim(); if(opening) opening=opening.split(/[:,]/)[0].trim(); const col=g.user||meta.user_color||""; const side=col==="w"||col==="white"?"you played White":col==="b"||col==="black"?"you played Black":""; return {g,opening,side}; }catch(e){ return null; } }
-function openTile(id){ const t=TILES.find(x=>x[0]===id); if(!t) return; try{ t[4](); }catch(e){ console.error(e); } }
+function openTile(id){ const t=TILES.find(x=>x[0]===id); if(!t) return; closeAll(); /* v88: never leave the last screen open above the new one */ try{ t[4](); }catch(e){ console.error(e); } }
 function startLastReview(){ const info=lastGame(); if(!info){ openTile("bots52"); return; } try{ chosen=true; closeAll(); const d=window.ReviewApp.upgrade?ReviewApp.upgrade(info.g.data):info.g.data; window.loadData(d); const p=$("paste"); if(p) p.classList.remove("open","gopen"); }catch(e){ console.error(e); openTile("review"); } }
 function todayTask(){ const info=lastGame(); if(info){ const bits=[info.opening,info.side].filter(Boolean); return {id:"review-last",title:"Review your last game",sub:bits.join(" · ")||"See each mistake",cta:"Start review",go:startLastReview}; }
   return {id:"bots52",title:"Play the bots",sub:"Play a first game, then review it",cta:"Start playing",go:()=>openTile("bots52")}; }
@@ -118,7 +120,7 @@ const TILES=[
  ["drills","⚡","Quick drills",()=>"Stop blunders, fast",()=>{ setMode("app",true); T().open("sec","drills"); }],
  ["lessons","🎓","Lessons",()=>"Checkmates, basics, thinking",()=>{ setMode("app",true); T().open("sec","lessons"); }],
  ["learn","📘","Learn the basics",()=>window.CRLearn?CRLearn.progressText():"Pieces, moves and rules",()=>{ closeAll(); setMode("app",true); window.CRLearn&&CRLearn.open(); }],
- ["open52","♞","Learn openings",()=>"Step by step, then drill",()=>{ setMode("app",true); window.CROpenings&&CROpenings.open(); }],
+ ["open52",(window.CRIcon&&CRIcon.book)||"♞","Learn openings",()=>"Step by step, then drill",()=>{ setMode("app",true); window.CROpenings&&CROpenings.open(); }],
  ["openlib","📚","Openings library",()=>"All the main openings, and how to play them",()=>{ setMode("app",true); window.CROpenLib&&CROpenLib.open(); }],
  ["read52","📖","Read",()=>"Illustrated guides",()=>{ setMode("app",true); window.CRRead&&CRRead.open(); }],
  ["ask59","💬","Ask coach",()=>"Pick a game, review them all, or ask a question",()=>{ setMode("app",true); window.CRAsk59&&CRAsk59.open(); }],
@@ -126,8 +128,8 @@ const TILES=[
  ["tf54","🧠","Think First",()=>window.CRThink?CRThink.sub():"Four steps before every move",()=>{ setMode("app",true); window.CRThink&&CRThink.open(); }],
  ["corban52","🧢","Corban",()=>"Plays like a real friend",()=>{ setMode("app",true); const b=(window.CRBotsData||[]).find(x=>x.id==="corban"); b&&b.open?b.open():window.CRBots&&CRBots.open(); }],
  ["ultimo52","🦉","Ultimo",()=>"The bot that adapts to you",()=>{ setMode("app",true); window.CRBots&&CRBots._rematch(); }],
- ["free84","♜","Practice board",()=>"Move both sides, set up any position",()=>{ setMode("app",true); window.CRFree84&&CRFree84.open(); },"","","free board analysis sandbox setup position fen move both sides"],
- ["board","♟","Board training",()=>"Squares and your real board",()=>{ setMode("app",true); T().open("sec","boardtrain"); }],
+ ["free84",(window.CRIcon&&CRIcon.board)||"♜","Practice board",()=>"Move both sides, set up any position",()=>{ setMode("app",true); window.CRFree84&&CRFree84.open(); },"","","free board analysis sandbox setup position fen move both sides"],
+ ["board",(window.CRIcon&&CRIcon.pawn)||"♟","Board training",()=>"Squares and your real board",()=>{ setMode("app",true); T().open("sec","boardtrain"); }],
  ["v45","🎯","Find my level",levelSub,()=>{ setMode("app",true); window.CRAssess&&CRAssess.open(); },"",{"data-v45t":"1"}],
  ["v46mo","📖","My Openings",()=>"Which openings win you games",()=>{ setMode("app",true); window.CROpen&&CROpen.open(false); },"",{"data-v46t":"1"}],
  ["v42ch","📊","My charts",()=>"Rating, openings, mistakes",()=>{ setMode("app",true); window.V42&&V42.openCharts(); },"",{"data-v42t":"v42ch"}],
@@ -154,7 +156,7 @@ function addMarkers(g){ const box=document.createElement("div"); box.id="hsMarks
     if(attrs) Object.keys(attrs).forEach(k=>b.setAttribute(k,attrs[k]));
     b.innerHTML=`<span class="i">${i}</span><span><b></b><br><small></small></span>`;
     b.querySelector("b").textContent=name; b.querySelector("small").textContent=sub();
-    b.onclick=()=>{ try{ t[4](); }catch(e){ console.error(e); } }; box.appendChild(b); });
+    b.onclick=()=>{ closeAll(); try{ t[4](); }catch(e){ console.error(e); } }; box.appendChild(b); });
   g.appendChild(box); }
 function addMood(g){
   // Reserve the Mood check row in the first paint so it cannot pop in later and shove the layout.
