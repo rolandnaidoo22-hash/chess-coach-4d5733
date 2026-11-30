@@ -4,7 +4,12 @@
 (function(){
 "use strict"; if(window.CRHome) return;
 const $=id=>document.getElementById(id), B=document.body;
-const CSS=`
+const CSS=`/* v91 Review 2 card: inside .h89 so the theme leaves its colours alone */
+.h89 .r2-home{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;text-align:left;border-radius:18px;border:1px solid #5a4a2a;background:linear-gradient(135deg,#231c10,#15130f 70%);padding:12px 14px;color:#ece6d6;font:inherit;cursor:pointer}
+.h89 .r2-home:hover{border-color:#d8b25a}.h89 .r2-home-i{width:44px;height:44px;flex:none;border-radius:50%;background:#2a2214;color:#f1d48a;display:flex;align-items:center;justify-content:center;font-size:20px}
+.h89 .r2-home-t{flex:1;min-width:0}.h89 .r2-home-t b{display:block;font-size:16px;color:#f6f0e2}.h89 .r2-home-t small{display:block;font-size:12.5px;color:#a49c8a;line-height:1.35}
+.h89 .r2-home-go{flex:none;min-height:40px;padding:0 16px;border-radius:999px;background:linear-gradient(135deg,#f1d48a,#c99a3d);color:#1a1407;font-weight:800;font-size:14px;display:inline-flex;align-items:center}
+
 .hsLogo{width:1.25em;height:1.25em;border-radius:22%;vertical-align:-0.22em;margin-right:.1em}
 body.hs-on #hs{display:block}#hs{display:none}
 body.hs-home .wrap>*:not(#hs),body.hs-home #homeBtn,body.hs-more .wrap>*:not(#hs),body.hs-more #homeBtn,body.hs-plan .wrap>*:not(#hs),body.hs-plan #homeBtn,body.hs-home #verLbl,body.hs-more #verLbl,body.hs-plan #verLbl{display:none!important}
@@ -105,9 +110,18 @@ function startLastReview(){ const info=lastGame(); if(!info){ openTile("bots52")
 function todayTask(){ const info=lastGame(); if(info){ const bits=[info.opening,info.side].filter(Boolean); return {id:"review-last",title:"Review your last game",sub:bits.join(" · ")||"See each mistake",cta:"Start review",go:startLastReview}; }
   return {id:"bots52",title:"Play the bots",sub:"Play a first game, then review it",cta:"Start playing",go:()=>openTile("bots52")}; }
 function coachNote(){ if(lastGame()) return "Start with your last game. A few moments are worth a second look."; return "Start with a game against a bot. Then we'll look at it together."; }
+/* v91: Review 2 (review2.js) is loaded on first use, from the inert <script data-lazy="review2"> tag in index.html (so its ?v= hash stays current) */
+const R2IC='<svg class="cri" viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8.5 8l4 2.5-4 2.5z" fill="currentColor" stroke-width="1.2"/></svg>';
+let r2wait=null;
+function loadR2(){ if(window.CRR2) return Promise.resolve(); if(r2wait) return r2wait; r2wait=new Promise((res,rej)=>{ const t=document.querySelector('script[data-lazy="review2"]'); const s=document.createElement("script"); s.src=(t&&t.getAttribute("src"))||"review2.js"; s.onload=()=>res(); s.onerror=()=>{ r2wait=null; s.remove(); rej(new Error("review2.js")); }; document.body.appendChild(s); }); return r2wait; }
+function openR2(){ closeAll(); setMode("app",true); window.scrollTo(0,0); loadR2().then(()=>{ if(mode==="app") CRR2.open(); }).catch(()=>{ goHome(); }); }
+function r2Card(g){ try{ const hero=g.querySelector(".h89hero"); if(!hero) return; const b=document.createElement("button"); b.type="button"; b.className="r2-home"; b.dataset.hs="review2";
+  b.innerHTML=`<span class="r2-home-i">${R2IC}</span><span class="r2-home-t"><b>Review 2</b><small>Your latest Chess.com and Lichess games, guided in under 2 minutes</small></span><span class="r2-home-go">Open</span>`;
+  b.onclick=openR2; hero.after(b); }catch(e){} }
 /* One entry each. Markers (data-v42t / data-v45t / data-v46t) stop the later scripts from inserting the same tile again. */
 const TILES=[
  ["coach","🧑‍🏫","My Coach",coachSub,()=>{ setMode("app",true); Coach17.open("home"); },"wide"],
+ ["review2",R2IC,"Review 2",()=>"Your latest games, guided in 2 minutes",()=>openR2(),"","","review 2 guided last game chess.com lichess accuracy"],
  ["review","📋","Review a game",()=>"Pick a game and see each mistake",()=>{ closeAll(); setMode("review",true); openReviewForm(); }],
  ["games","📚","My games",()=>"Games you already reviewed",()=>{ closeAll(); setMode("review",true); $("paste").classList.add("gopen"); try{ ReviewApp.renderGames(); }catch(e){} }],
  ["trap","🪤","Trap Radar",()=>"Opening traps you fall for",()=>{ setMode("app",true); window.TrapRadar&&TrapRadar.open(); },"",{"data-hs-only":"trap"}],
@@ -144,7 +158,7 @@ const TILES=[
  ["photo68","🖼","My photo board",()=>"Use your own photos for the board and pieces",()=>{ window.CRPhoto&&CRPhoto.open(); }],
  ["set","⚙","Settings",()=>"Username, rating goal, board",()=>{ closeAll(); setMode("set",true); }]];
 const MORE_GROUPS=[
- ["Review",["coach","ask59","review","games","bs64","gc65","trap"]],
+ ["Review",["review2","coach","ask59","review","games","bs64","gc65","trap"]],
  ["Learn",["learn","open52","openlib","lessons","ls64","read52","tf54","kids68"]],
  ["Train",["puzzles","v42pod","bl57","drills","board","free84","study52","brain81"]],
  ["Play",["bots52","play","corban52","ultimo52"]],
@@ -164,7 +178,7 @@ function addMood(g){
   const ph=$("mood64"); if(ph) ph.querySelectorAll("[data-tg=diary]").forEach(a=>a.onclick=e=>{ e.preventDefault(); try{ window.CRMind64&&CRMind64.diary(); }catch(x){} }); }
 function paint(){ const g=$("hsG"); if(!g) return; g.textContent="";
   const name=greetName(), task=todayTask();
-  if(window.CRH89){ try{ CRH89.paint(g,{name,task,note:coachNote(),openTile,setMode}); addMarkers(g); addMood(g); try{ window.CRMind64&&CRMind64.refresh(); }catch(e){} return; }catch(e){ console.error(e); g.textContent=""; } } /* v89: black and gold home (home89.js) */
+  if(window.CRH89){ try{ CRH89.paint(g,{name,task,note:coachNote(),openTile,setMode}); r2Card(g); addMarkers(g); addMood(g); try{ window.CRMind64&&CRMind64.refresh(); }catch(e){} return; }catch(e){ console.error(e); g.textContent=""; } } /* v89: black and gold home (home89.js) */
   const hi=document.createElement("p"); hi.className="hsHi"; hi.textContent=name?"Hi "+name:"Hi"; g.appendChild(hi);
   const lede=document.createElement("p"); lede.className="hsLede"; lede.textContent="Here's one thing for today."; g.appendChild(lede);
   const coach=document.createElement("div"); coach.className="hsCard hsCoach";
