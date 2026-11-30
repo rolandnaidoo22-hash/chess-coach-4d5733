@@ -54,6 +54,7 @@ const Q={
  excellent:{n:"Excellent",c:"#81b64c",p:'<path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 6.5h2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'},
  good:{n:"Good",c:"#95af8a",p:'<path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'},
  book:{n:"Book",c:"#a88865",p:'<path d="M4.5 6c2-.7 3.8-.6 5.5.6 1.7-1.2 3.5-1.3 5.5-.6v8.4c-2-.7-3.8-.6-5.5.6-1.7-1.2-3.5-1.3-5.5-.6z" fill="#fff"/><path d="M10 6.6V15" stroke="#a88865" stroke-width="1"/>'},
+ forced:{n:"Forced",c:"#8a8478",p:'<path d="M6 10h8M11 6.5l3.5 3.5-3.5 3.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'},
  inaccuracy:{n:"Inaccuracy",c:"#f0c13a",t:"?!"},
  mistake:{n:"Mistake",c:"#ff9a4d",t:"?"},
  miss:{n:"Miss",c:"#ff6b6b",p:'<path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'},
@@ -240,6 +241,8 @@ function stopEngines(){ gen++; ENG.forEach(e=>{ try{ e.quit(); }catch(x){} }); E
 /* the app's in-browser engine is the small "lite" net: map its centipawns onto the full-engine scale, like the main review does */
 const liteCp=cp=>{ const a=Math.abs(cp); return a<=124?cp:Math.sign(cp)*Math.round(3.5*Math.pow(a,0.74)); };
 const MATE=10000;
+/* accuracy: the Lichess per-move curve, slightly stricter (x1.05 on lost winning chances) to line up with Chess.com on real games */
+let ACCK=1.05;
 /* evaluation from White's side: a number; |v|>9000 means mate (MATE-|v| = moves to mate) */
 function toW(sc,turn){ let v=sc.mate!=null?(sc.mate>0?MATE-sc.mate:sc.mate<0?-MATE-sc.mate:-MATE):Math.max(-3000,Math.min(3000,liteCp(sc.cp))); if(sc.mate===0) v=-MATE; return turn==="w"?v:-v; }
 const winW=v=>Math.abs(v)>9000?(v>0?100:0):50+50*(2/(1+Math.exp(-0.00368208*v))-1);
@@ -286,11 +289,15 @@ function settle(A,P){ for(let i=P.moves.length-1;i>=0;i--){ const m=P.moves[i], 
 function classify(g,P,A){ const B=book(), sans=P.moves.map(m=>m.san), out=[null]; let inBook=B.ok, openName="", lastBook=0;
   for(let i=1;i<=P.moves.length;i++){ const m=P.moves[i-1], c=m.color, fb=P.fens[i-1], fa=P.fens[i];
     const wb=winW(A.ev[i-1]), wa=winW(A.ev[i]), before=c==="w"?wb:100-wb, after=c==="w"?wa:100-wa, loss=Math.max(0,before-after);
-    const acc=Math.max(0,Math.min(100,103.1668100711649*Math.exp(-0.04354415386753951*loss)-3.166924740191411));
+    const acc=Math.max(0,Math.min(100,103.1668100711649*Math.exp(-0.04354415386753951*ACCK*loss)-3.166924740191411));
     const best=A.bm[i-1]||"", played=m.uci; let k;
-    if(inBook&&i<=30&&B.pre.has(sans.slice(0,i).join(" "))){ k="book"; lastBook=i; const nm=B.full.get(sans.slice(0,i).join(" ")); if(nm) openName=nm; }
+    if(new (Chess())(fb).moves().length===1){ k="forced"; inBook=false; }
+    else if(inBook&&i<=30&&B.pre.has(sans.slice(0,i).join(" "))){ k="book"; lastBook=i; const nm=B.full.get(sans.slice(0,i).join(" ")); if(nm) openName=nm; }
     else { inBook=false;
-      if(played.slice(0,4)===best.slice(0,4)&&loss<5) k="best"; else if(loss<2) k="excellent"; else if(loss<5) k="good"; else if(loss<10) k="inaccuracy"; else if(loss<20) k="mistake"; else k="blunder";
+      const mB=mateIn(A.ev[i-1]), mA=mateIn(A.ev[i]), mine=v=>(c==="w")===(v>0);
+      if(played.slice(0,4)===best.slice(0,4)&&loss<5) k="best";
+      /* still mating, and the mate got no further away: as good as best */
+      else if(mB!=null&&mA!=null&&mine(A.ev[i-1])&&mine(A.ev[i])&&mA<=mB) k="best"; else if(loss<2) k="excellent"; else if(loss<5) k="good"; else if(loss<10) k="inaccuracy"; else if(loss<20) k="mistake"; else k="blunder";
       const prev=out[i-1];
       /* Miss: the opponent had just gone wrong, or you had mate, and you let the chance go */
       if((k==="mistake"||k==="blunder"||k==="inaccuracy")&&((prev&&(prev.k==="mistake"||prev.k==="blunder"||prev.k==="miss")&&after>=35)||(mateIn(A.ev[i-1])!=null&&((c==="w")===(A.ev[i-1]>0))&&after>=50))) k="miss";
@@ -311,7 +318,7 @@ function classify(g,P,A){ const B=book(), sans=P.moves.map(m=>m.san), out=[null]
   const WP=A.ev.map(winW), win=Math.max(2,Math.min(8,Math.floor(P.moves.length/10))), wts=[];
   for(let i=0;i<WP.length;i++){ const a=Math.max(0,Math.min(i-Math.floor(win/2),WP.length-win)), seg=WP.slice(a,a+win), mu=seg.reduce((x,y)=>x+y,0)/seg.length;
     wts.push(Math.max(0.5,Math.min(12,Math.sqrt(seg.reduce((x,y)=>x+(y-mu)*(y-mu),0)/seg.length)))); }
-  const acc=s=>{ const L=out.filter(x=>x&&x.c===s); if(!L.length) return null; let sw=0, sa=0; L.forEach(x=>{ const w=wts[x.i-1]; sw+=w; sa+=w*x.acc; });
+  const acc=s=>{ const L=out.filter(x=>x&&x.c===s&&x.k!=="forced"); if(!L.length) return null; let sw=0, sa=0; L.forEach(x=>{ const w=wts[x.i-1]; sw+=w; sa+=w*x.acc; });
     const harm=L.length/L.reduce((a,x)=>a+1/Math.max(1,x.acc),0); return Math.round(((sa/sw+harm)/2)*10)/10; };
   const counts={w:{},b:{}}; out.forEach(x=>{ if(x){ counts[x.c][x.k]=(counts[x.c][x.k]||0)+1; } });
   openName=openName||g.opening||"";
@@ -324,6 +331,7 @@ function classify(g,P,A){ const B=book(), sans=P.moves.map(m=>m.san), out=[null]
 /* one plain-English sentence for a move */
 function explain(G,i){ const x=G.C.mv[i]; if(!x) return ""; const me=G.g.me, mine=x.c===me, your=mine?"your":"their", you=mine?"you":"they", them=mine?"them":"you";
   const P=G.P, A=G.A, fb=P.fens[i-1], fa=P.fens[i], q=Q[x.k].n;
+  if(x.k==="forced") return `Forced — ${x.san} was the only legal move`;
   if(x.k==="book") return (i===G.C.lastBook?"Last book move":"Book move")+(G.C.opening?" — "+G.C.opening:"");
   const bestSan=(mvObj(fb,x.best)||{m:{}}).m.san||"";
   if(x.k==="brilliant") return `Brilliant — ${x.san} gives up material, and it works`;
