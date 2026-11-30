@@ -26,6 +26,11 @@ def stamp(m):
     f = root / m.group(2)
     return f'{m.group(1)}{m.group(2)}?v={h(f)[:6]}"' if f.exists() else m.group(0)
 html = re.sub(r'(<script[^>]*\bsrc=")([^"?]+\.js)(?:\?v=[^"]*)?"', stamp, html)
+# v87: big data files the page fetches by itself (data-src on an empty placeholder)
+def dstamp(m):
+    f = root / m.group(2)
+    return f'{m.group(1)}{m.group(2)}?v={h(f)[:6]}"' if f.exists() else m.group(0)
+html = re.sub(r'(\bdata-src=")([^"?]+\.json)(?:\?v=[^"]*)?"', dstamp, html)
 idx.write_text(html, encoding="utf-8")
 ASSET_EXT = (".js", ".json", ".webmanifest", ".html", ".png", ".svg", ".css")
 SKIP = {"sw.js", "index.html"}
