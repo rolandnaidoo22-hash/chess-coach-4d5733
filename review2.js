@@ -161,6 +161,17 @@ const CSS=`
 .r2-menu button:hover{background:#1f1b15}.r2-menu button .r2-ic{color:var(--r2gold)}
 .r2-moves{display:none}
 body.r2-full #homeBtn{display:none!important}
+.r2-vbox{display:grid;gap:10px;max-height:86vh;overflow:auto;padding:6px 6px 4px;color:var(--r2ink,#ece6d6)}
+.r2-vhd{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0}.r2-vhd b{font-size:17px;color:#f6f0e2}
+.r2-menu .r2-vx{width:40px;min-height:40px;padding:0;justify-content:center}
+.r2-vlist{display:grid;gap:4px;max-height:38vh;overflow:auto;border:1px solid #2c271e;border-radius:12px;padding:4px}
+.r2-vrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 10px;border-radius:10px;cursor:pointer}.r2-vrow:hover{background:#1f1b15}
+.r2-vrow input{width:20px;height:20px;accent-color:#d8b25a;flex:none}.r2-vrow b{display:block;font-size:14.5px;color:#ece6d6}.r2-vrow small{display:block;font-size:12px;color:#a49c8a}
+.r2-hq{font-style:normal;color:#f1d48a;font-weight:800}
+.r2-vall{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#a49c8a;padding:0 6px}.r2-vall input{accent-color:#d8b25a;width:18px;height:18px}
+.r2-vsl{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 6px}.r2-vsl label{display:grid;gap:4px;font-size:13px;font-weight:700;color:#ece6d6}.r2-vsl span{color:#f1d48a}.r2-vsl input{width:100%;accent-color:#d8b25a}
+.r2-vnote{margin:0;padding:0 6px;font-size:12px;line-height:1.4;color:#a49c8a}
+.r2-vbox .r2-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border:none;border-radius:999px;background:linear-gradient(135deg,#f1d48a,#c99a3d);color:#1a1407!important;font-weight:900!important;font-size:16px}
 .r2-toast{position:fixed;z-index:90;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b1712;border:1px solid var(--r2gold);color:#f3e3b0;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 @media (min-width:900px){
  .r2-gv{--r2b:min(calc(100vw - 32px - 22px - 400px),calc(100dvh - 150px),640px);grid-template-columns:auto minmax(300px,380px);grid-template-areas:"board coach" "board panel" "board bar";grid-template-rows:auto 1fr auto;column-gap:20px;align-items:start;justify-content:center;justify-items:stretch}
@@ -534,26 +545,66 @@ async function live(){ const el=$("r2lines"); if(!el||!G) return; const fen=view
 /* the one overflow menu */
 function closeMenu(){ const m=document.querySelector(".r2-menu"); if(m) m.remove(); }
 function menu(){ closeMenu(); const d=document.createElement("div"); d.className="r2-menu"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","More options");
-  d.innerHTML=`<div><button type="button" data-m="flip">${IC.flip}Flip board</button><button type="button" data-m="switch">${IC.list}Switch game</button><button type="button" data-m="share">${IC.share}Share game</button></div>`;
+  d.innerHTML=`<div><button type="button" data-m="flip">${IC.flip}Flip board</button><button type="button" data-m="voice">${IC.voice}Coach voice</button><button type="button" data-m="switch">${IC.list}Switch game</button><button type="button" data-m="share">${IC.share}Share game</button></div>`;
   d.onclick=e=>{ const b=e.target.closest("[data-m]"); closeMenu(); if(!b) return; const m=b.dataset.m;
     if(m==="flip"){ G.orient=G.orient==="w"?"b":"w"; draw(); }
+    else if(m==="voice") voiceSheet();
     else if(m==="switch"){ stopEngines(); inbox(false); }
     else if(m==="share") share(); };
   document.body.appendChild(d); }
 /* the coach's voice: reads each comment, like a coach talking you through the game */
 function setVoice(on){ G.voice=on; const u=load().ui; u.voice=on; u.voiceSeen=1; save(); if(!window.speechSynthesis){ toast("Voice isn't available in this browser"); G.voice=false; }
-  coach(); if(G.voice){ toast("Coach voice on"); speak(); } else { try{ speechSynthesis.cancel(); }catch(x){} toast("Coach voice off"); } }
+  coach(); if(G.voice){ const first=!load().ui.vtip; if(first){ load().ui.vtip=1; save(); } toast(first?"Coach voice on. Change the voice in the ⋯ menu":"Coach voice on"); speak(); } else { try{ speechSynthesis.cancel(); }catch(x){} toast("Coach voice off"); } }
+/* voices: whatever the phone or computer offers, best-sounding first. The choice, speed and pitch are saved in r2_state_v1. */
 let VOICE=null;
-function pickVoice(){ if(VOICE) return VOICE; try{ const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)); const pref=[/natural/i,/google uk english male/i,/google us english/i,/daniel/i,/samantha/i,/aria|guy|jenny/i];
-    for(const r of pref){ const v=vs.find(x=>r.test(x.name)); if(v) return VOICE=v; } return VOICE=vs.find(v=>v.localService)||vs[0]||null; }catch(e){ return null; } }
-try{ window.speechSynthesis&&speechSynthesis.addEventListener&&speechSynthesis.addEventListener("voiceschanged",()=>{ VOICE=null; }); }catch(e){}
-function sayText(){ const i=G.ply, x=G.C.mv[i]; if(!x) return "Let's look at your game. Tap Next Key Move."; let t=explain(G,i);
-  t=t.replace(/ — /g,". ").replace(/\bO-O-O\b/g,"castles long").replace(/\bO-O\b/g,"castles").replace(/([KQRBN])?x?([a-h][1-8])/g,(m)=>m).replace(/\bmate in 1\b/,"mate in one");
-  const sp={K:"King ",Q:"Queen ",R:"Rook ",B:"Bishop ",N:"Knight "}; t=t.replace(/\b([KQRBN])(x?)([a-h])([1-8])([+#]?)/g,(m,p,x2,f,r,ch)=>sp[p]+(x2?"takes ":"")+f+" "+r+(ch==="+"?" check":ch==="#"?" checkmate":""));
-  t=t.replace(/\b([a-h])x([a-h])([1-8])/g,"$1 takes $2 $3");
-  if(x.tp&&BAD.has(x.k)) t="Turning point. "+t; return t; }
-function speak(){ if(!G||!G.voice||!window.speechSynthesis) return; try{ speechSynthesis.cancel(); const t=G.mode==="view"?sayText():(($("r2coach")||{}).innerText||"");
-    const u=new SpeechSynthesisUtterance(t); const v=pickVoice(); if(v) u.voice=v; u.lang=(v&&v.lang)||"en-US"; u.rate=1; u.pitch=1; speechSynthesis.speak(u); }catch(e){} }
+function voiceScore(v){ let n=0; const nm=v.name||"";
+  if(/natural|neural|enhanced|premium|wavenet|studio|siri/i.test(nm)) n+=6; if(/online/i.test(nm)) n+=4; if(/google|samsung/i.test(nm)) n+=3;
+  if(v.localService===false) n+=2; if(/^en[-_](us|gb|au|ie|ca|za|in|nz)/i.test(v.lang)) n+=1; const nl=(navigator.language||"").toLowerCase(); if(nl&&String(v.lang).toLowerCase()===nl) n+=1;
+  if(/compact|espeak|robot/i.test(nm)) n-=5; return n; }
+function voices(all){ try{ const vs=speechSynthesis.getVoices()||[]; return vs.filter(v=>all||/^en/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a)||a.name.localeCompare(b.name)); }catch(e){ return []; } }
+function pickVoice(){ if(VOICE) return VOICE; const want=load().ui.voiceName, vs=voices(true); if(want){ const v=vs.find(x=>x.name===want); if(v) return VOICE=v; } return VOICE=voices(false)[0]||vs[0]||null; }
+const isNice=v=>voiceScore(v)>=6;
+try{ window.speechSynthesis&&speechSynthesis.addEventListener&&speechSynthesis.addEventListener("voiceschanged",()=>{ VOICE=null; const d=document.querySelector(".r2-vsheet"); if(d) voiceSheet(true); }); }catch(e){}
+/* how a coach would say it: whole sentences, squares as "E 4", pieces as words */
+function spoken(t){ const sp={K:"king",Q:"queen",R:"rook",B:"bishop",N:"knight"};
+  t=t.replace(/\bO-O-O\b/g,"castling long").replace(/\bO-O\b/g,"castling");
+  t=t.replace(/\b([KQRBN])([a-h1-8])?(x?)([a-h])([1-8])(=[QRBN])?([+#]?)/g,(m,p,dis,x2,f,r,pr,ch)=>(x2?sp[p]+" takes on ":sp[p]+" to ")+f.toUpperCase()+" "+r+(ch==="+"?" with check":ch==="#"?" for checkmate":""));
+  t=t.replace(/\b([a-h])x([a-h])([1-8])(=[QRBN])?([+#]?)/g,(m,a,f,r,pr,ch)=>"pawn takes on "+f.toUpperCase()+" "+r+(ch==="+"?" with check":ch==="#"?" for checkmate":""));
+  t=t.replace(/\b([a-h])([1-8])(=[QRBN])?([+#]?)(?=[\s,.!]|$)/g,(m,f,r,pr,ch)=>f.toUpperCase()+" "+r+(ch==="+"?" with check":ch==="#"?" for checkmate":""));
+  t=t.replace(/\bmate in 1\b/g,"mate in one");
+  return t; }
+const OPEN={brilliant:"Brilliant!",great:"Great move!",best:"Best move.",excellent:"Excellent.",good:"Good move.",book:"",forced:"",inaccuracy:"A small inaccuracy.",mistake:"That's a mistake.",miss:"A missed chance.",blunder:"Oh no, that's a blunder."};
+function sayText(){ const i=G.ply, x=G.C.mv[i]; if(!x) return "Let's look at your game. Tap Next Key Move and I'll take you to the moments that matter.";
+  let t=explain(G,i), rest=spoken(t.split(" — ").slice(1).join(" — ")||t); rest=rest.charAt(0).toUpperCase()+rest.slice(1);
+  if(x.k==="book") return spoken(t.replace(" — ",". ")+".");
+  let out=(x.tp&&BAD.has(x.k)?"This was the turning point. ":"")+(OPEN[x.k]||"")+" "+rest+".";
+  if(i===N_()) out+=" And that's the end of the game.";
+  return out.replace(/\s+/g," ").trim(); }
+function utter(t){ const u=new SpeechSynthesisUtterance(t); const v=pickVoice(), ui=load().ui; if(v){ u.voice=v; u.lang=v.lang; } else u.lang="en-US";
+  u.rate=Math.max(.6,Math.min(1.5,+ui.vrate||1)); u.pitch=Math.max(.6,Math.min(1.4,+ui.vpitch||1)); return u; }
+function speak(){ if(!G||!G.voice||!window.speechSynthesis) return; try{ speechSynthesis.cancel(); const t=G.mode==="view"?sayText():(($("r2coach")||{}).innerText||""); speechSynthesis.speak(utter(t)); }catch(e){} }
+/* the voice picker: pick a voice, speed and pitch, hear a sample */
+function voiceSheet(refresh){ if(!window.speechSynthesis){ toast("Voice isn't available in this browser"); return; } const ui=load().ui;
+  let d=document.querySelector(".r2-vsheet"); if(!d){ if(refresh) return; d=document.createElement("div"); d.className="r2-menu r2-vsheet"; d.setAttribute("role","dialog"); d.setAttribute("aria-label","Coach voice"); document.body.appendChild(d);
+    d.addEventListener("click",e=>{ if(e.target===d) d.remove(); }); }
+  const all=!!ui.vall, list=voices(all), cur=pickVoice();
+  const row=v=>`<label class="r2-vrow"><input type="radio" name="r2v" value="${E_(v.name)}" ${cur&&cur.name===v.name?"checked":""}><span><b>${E_(v.name.replace(/^(Microsoft|Google|Samsung)\s+/,m=>m))}</b><small>${E_(v.lang)}${isNice(v)?' · <i class="r2-hq">Natural</i>':""}${v.localService===false?" · online":""}</small></span></label>`;
+  d.innerHTML=`<div class="r2-vbox"><div class="r2-vhd"><b>Coach voice</b><button type="button" class="r2-vx" aria-label="Close">${IC.x}</button></div>
+    ${list.length?`<div class="r2-vlist">${list.map(row).join("")}</div>`:`<p class="r2-vnote">No voices found yet. Wait a second and open this again.</p>`}
+    <label class="r2-vall"><input type="checkbox" ${all?"checked":""} id="r2vall"> Show voices in all languages</label>
+    <div class="r2-vsl"><label>Speed <span id="r2vrv">${(+ui.vrate||1).toFixed(1)}x</span><input type="range" id="r2vrate" min="0.6" max="1.5" step="0.1" value="${+ui.vrate||1}"></label>
+    <label>Pitch <span id="r2vpv">${(+ui.vpitch||1).toFixed(1)}</span><input type="range" id="r2vpitch" min="0.6" max="1.4" step="0.1" value="${+ui.vpitch||1}"></label></div>
+    <button type="button" class="r2-cta" id="r2vtry">${IC.voice}Play a sample</button>
+    <p class="r2-vnote">These are the voices on this device. On Android you can add better ones in Settings › Text-to-speech (for example "Speech Services by Google" high-quality voices).</p></div>`;
+  const q=s2=>d.querySelector(s2);
+  q(".r2-vx").onclick=()=>d.remove();
+  d.querySelectorAll('input[name="r2v"]').forEach(r=>r.onchange=()=>{ load().ui.voiceName=r.value; VOICE=null; save(); sample(); });
+  q("#r2vall").onchange=e=>{ load().ui.vall=e.target.checked; save(); voiceSheet(true); };
+  q("#r2vrate").oninput=e=>{ load().ui.vrate=+e.target.value; q("#r2vrv").textContent=(+e.target.value).toFixed(1)+"x"; save(); };
+  q("#r2vpitch").oninput=e=>{ load().ui.vpitch=+e.target.value; q("#r2vpv").textContent=(+e.target.value).toFixed(1); save(); };
+  q("#r2vrate").onchange=q("#r2vpitch").onchange=()=>sample();
+  q("#r2vtry").onclick=()=>sample(); }
+function sample(){ try{ speechSynthesis.cancel(); speechSynthesis.speak(utter("Great move! Knight takes on F 7, with check. That wins the rook.")); }catch(e){} }
 function share(){ const g=G.g, url=g.url||""; const text=`${g.white.n} vs ${g.black.n}`;
   if(navigator.share&&url){ navigator.share({title:text,text,url}).catch(()=>{}); return; }
   const v=url||g.pgn; try{ navigator.clipboard.writeText(v).then(()=>toast(url?"Game link copied":"PGN copied"),()=>toast("Couldn't copy")); }catch(e){ toast("Couldn't copy"); } }
@@ -584,5 +635,5 @@ function rmDraw2(msg,fen){ rmDraw(msg); if(fen){ const x=rmCur(); try{ BD.draw(f
 function rmReveal(){ const x=rmCur(); if(!x) return; RM.show=true; RM.solved=true; srResult(x.id,false); rmDraw(`The move was <b>${E_(x.bestSan)}</b>. ${E_(String(x.expl||"").replace(/^[^—]+— ?/,""))}. It comes back tomorrow.`); }
 
 document.addEventListener("cr-accounts",()=>{ if(PAGE&&PAGE.classList.contains("on")&&VIEW==="inbox") inbox(true); });
-window.CRR2={open,inbox,rematch,_cur:()=>G&&G.C.mv[G.ply]&&G.C.mv[G.ply].best,_settle:settle,_fromCC:fromCC,_fromLI:fromLI,_dbg:()=>CUR&&CUR.C.mv.filter(Boolean).map(x=>[x.i,x.san,x.k,Math.round(x.loss),Math.round(x.before),Math.round(x.after)].join(" ")),_state:()=>load(),_classify:classify,_explain:explain,_last:null,_dueCount:()=>dueList().length,_weekCount:weekCount,KEY};
+window.CRR2={_spoken:spoken,_voiceScore:voiceScore,open,inbox,rematch,_cur:()=>G&&G.C.mv[G.ply]&&G.C.mv[G.ply].best,_settle:settle,_fromCC:fromCC,_fromLI:fromLI,_dbg:()=>CUR&&CUR.C.mv.filter(Boolean).map(x=>[x.i,x.san,x.k,Math.round(x.loss),Math.round(x.before),Math.round(x.after)].join(" ")),_state:()=>load(),_classify:classify,_explain:explain,_last:null,_dueCount:()=>dueList().length,_weekCount:weekCount,KEY};
 })();
