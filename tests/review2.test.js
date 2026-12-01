@@ -39,3 +39,8 @@ assert.ok(G.acc.b<G.acc.w,"the side that blundered has lower accuracy");
 const P2=play(["e4","e5"]); const A2={ev:[20,-300,-300],bm:["d2d4","g1f3",""]}; X._settle(A2,P2); assert.strictEqual(A2.ev[0],20);
 const A3={ev:[20,500,500],bm:["d2d4","g1f3",""]}; X._settle(A3,P2); assert.strictEqual(A3.ev[0],500); assert.strictEqual(A3.bm[0],"e2e4");
 console.log("review2 ok");
+// the coach voice says moves as words, and natural voices rank first
+assert.strictEqual(X._spoken("Nxb5 punishes their mistake"),"knight takes on B 5 punishes their mistake");
+assert.strictEqual(X._spoken("exd5 was better"),"pawn takes on D 5 was better");
+assert.ok(X._voiceScore({name:"Samsung English (Natural)",lang:"en-US",localService:true})>X._voiceScore({name:"eSpeak English",lang:"en",localService:true}));
+console.log("review2 voice ok");
