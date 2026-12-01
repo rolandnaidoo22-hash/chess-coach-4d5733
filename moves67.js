@@ -58,7 +58,7 @@ function build(){ const side=document.querySelector("section.main .side"); if(!s
   return true; }
 function setT(t){ B.dataset.cr67t=t; const tb=$("cr67tabs"); if(tb) tb.querySelectorAll("button").forEach(b=>{ b.classList.toggle("on",b.dataset.t===t); b.setAttribute("aria-selected",b.dataset.t===t); }); const s=document.querySelector("section.main .side"); if(s) s.scrollTop=0; }
 let last="";
-function tick(){ const on=ON(); B.classList.toggle("cr67m",on); if(!on||!build()) return;
+function tick(){ if(window.CRRev92){ B.classList.remove("cr67m"); return; } const on=ON(); B.classList.toggle("cr67m",on); if(!on||!build()) return;
   const side=document.querySelector("section.main .side");
   // the card holds the move, the coach's words, the Best move / Why / Threat buttons and the feelings row
   const card=$("cr67card"), q=$("v42rq"), g=$("gt65r");

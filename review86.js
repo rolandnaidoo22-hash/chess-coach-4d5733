@@ -71,7 +71,7 @@ function paint(){ const s=$("summary"), b=$("r86more"); if(!s||!b) return;
 /* Summary: tap anywhere on a mistake row, not only the small button */
 function rows(){ document.querySelectorAll("#rv59sum .rv59top li").forEach(li=>{ if(li.dataset.r86) return; li.dataset.r86="1";
   li.addEventListener("click",e=>{ if(e.target.closest("button")) return; const b=li.querySelector(".rv59show"); if(b) b.click(); }); }); }
-function tick(){ if(!B.classList.contains("hs-review")){ B.classList.remove("r86new","r86away","r86bg","r86list"); return; }
+function tick(){ if(window.CRRev92) return; if(!B.classList.contains("hs-review")){ B.classList.remove("r86new","r86away","r86bg","r86list"); return; }
   try{ tabs(); seg(); state(); rows(); if(B.classList.contains("rv59-phases")) stats(); }catch(e){ console.warn(e); } }
 /* after a game loads, start back at the top with the Stats page cut short */
 const hook=()=>{ if(typeof window.loadData!=="function"||window.loadData.__r86) return; const _l=window.loadData;

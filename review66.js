@@ -88,7 +88,7 @@ function walk(i){ const L=W||[]; if(i<0||i>=L.length){ stop(); return; } W.i=i; 
   B.classList.add("cr66walking"); $("cr66wh").textContent=`Key moment ${i+1} of ${L.length}`; $("cr66wp").textContent=txt;
   $("cr66wb").disabled=i===0; $("cr66wn").textContent=i===L.length-1?"Done ✓":"Next ›"; }
 function stop(){ const c=$("cr66w"); if(c) c.remove(); B.classList.remove("cr66walking"); W=null; } /* v70: closing the card keeps you where you are */
-function decorate(){ const s=$("rv59sum"); if(!s||!s.firstElementChild||s.dataset.cr66===s.firstElementChild.textContent+s.childElementCount) return;
+function decorate(){ if(window.CRRev92) return; const s=$("rv59sum"); if(!s||!s.firstElementChild||s.dataset.cr66===s.firstElementChild.textContent+s.childElementCount) return;
   const ol=s.querySelector("ol.rv59top");
   if(ol&&!$("cr66walk")){ ol.querySelectorAll("li").forEach(li=>{ const b=li.querySelector(".rv59show"), l=li.querySelector(".rv59l"); if(b&&l){ const ply=+b.dataset.ply, pl=(P||[])[ply-1]||{}; l.textContent=`Move ${Math.ceil(ply/2)} · ${GR[pl.cls]||"key moment"}`; } });
     ol.insertAdjacentHTML("beforebegin",`<button type="button" class="btn primary" id="cr66walk">▶ Walk me through it</button>`);
