@@ -8161,9 +8161,22 @@ function chk(){const r0=hb.getBoundingClientRect();if(!r0.width)return;let hit=f
     if(el.matches("#board,#trBoard,.p52.on .bd,#olBd")){const top=innerHeight-90;if(r.bottom>top&&r.top<innerHeight&&r.right>innerWidth-90)hit=true;}
   });hb.classList.toggle("away",hit);}
 addEventListener("scroll",chk,{passive:true});addEventListener("resize",chk);setInterval(chk,400);chk();})();
-// v12b: when a new version is installed, reload once so old and new code never mix
+// v12b / v93: when a new version is installed, never kick the user out of an active review, bot game, or practice board.
+// Reload silently only if idle on Home; otherwise show a quiet "Update ready" banner so the user reloads when ready.
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){let reloaded=false;
- navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;let t=0;try{t=+sessionStorage.getItem("cr.swr")||0;}catch(e){}if(Date.now()-t<15000)return;try{sessionStorage.setItem("cr.swr",Date.now());}catch(e){}const go=()=>{ if(window.ReviewApp&&ReviewApp.isRunning()) return setTimeout(go,3000); try{ window.CRResume67&&CRResume67.save(); }catch(e){} location.reload(); }; go();});
+ function showSwUpdate(){
+  if(document.getElementById("swUpd93")) return;
+  const d=document.createElement("div"); d.id="swUpd93";
+  d.style.cssText="position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:999;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;background:#1c1914;border:1px solid #d8b25a;color:#f6f0e2;font:600 13.5px/1.2 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55);max-width:calc(100vw - 24px)";
+  d.innerHTML=`<span>✨ Update ready</span><button type="button" id="swUpdGo" style="border:0;border-radius:999px;padding:6px 12px;background:linear-gradient(135deg,#f1d48a,#c99a3d);color:#1a1407;font:800 13px system-ui,sans-serif;cursor:pointer">Reload</button><button type="button" id="swUpdX" aria-label="Later" style="border:0;background:none;color:#a49c8a;font:700 16px system-ui,sans-serif;cursor:pointer;padding:0 4px">✕</button>`;
+  document.body.appendChild(d);
+  d.querySelector("#swUpdGo").onclick=()=>location.reload();
+  d.querySelector("#swUpdX").onclick=()=>d.remove();
+ }
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;let t=0;try{t=+sessionStorage.getItem("cr.swr")||0;}catch(e){}if(Date.now()-t<15000)return;try{sessionStorage.setItem("cr.swr",Date.now());}catch(e){}
+  const onHome=!window.CRHome||CRHome.mode()==="home";
+  const busy=!!(window.ReviewApp&&ReviewApp.isRunning());
+  if(onHome&&!busy){ location.reload(); } else { showSwUpdate(); }});
  navigator.serviceWorker.register("sw.js").then(r=>{/* v54ux: once the page has settled, quietly fetch the engine into the offline cache so Think First, ideas, Study and the bots work offline later */window.addEventListener("load",()=>setTimeout(()=>{navigator.serviceWorker.ready.then(()=>caches.open("chess-review-engine-1")).then(c=>Promise.all(["stockfish.js","stockfish.wasm"].map(u=>c.match(u).then(m=>m||fetch(u).then(x=>x.ok&&c.put(u,x.clone())))))).catch(()=>{});},8000));r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{});});}).catch(()=>{});}
 </script>
 
