@@ -275,7 +275,10 @@ function mvObj(fen,uci){ if(!uci||uci.length<4) return null; try{ const c=new (C
 function recapture(fen,sq){ try{ const c=new (Chess())(fen); const ms=c.moves({verbose:true}).filter(m=>m.to===sq&&m.captured).sort((a,b)=>PV[a.piece]-PV[b.piece]); if(!ms.length) return null; c.move(ms[0]); return c.fen(); }catch(e){ return null; } }
 function parse(g){ const p=Analyzer.parsePgn(g.pgn); return {moves:p.moves,fens:[p.startFen].concat(p.moves.map(m=>m.after)),headers:p.headers}; }
 /* analyse every position once (depth 12, two workers when the phone has the cores). Cached per game. */
-async function analyse(g,P,onProgress){ load(); const hit=S.an[g.id]; if(hit&&hit.v===2&&hit.ev&&hit.ev.length===P.fens.length&&hit.d>=DEPTH) return hit;
+async function analyse(g,P,onProgress){ load();
+  try{ const f=JSON.parse(localStorage.getItem(KEY)||"null"); if(f&&f.an&&f.an[g.id]) S.an[g.id]=f.an[g.id]; }catch(e){}
+  const hit=S.an[g.id]; if(hit&&hit.v===2&&hit.ev&&hit.ev.length===P.fens.length&&hit.d>=DEPTH) return hit;
+  try{ if(window.CRSync&&CRSync.stopPre) CRSync.stopPre(); }catch(e){}
   const my=++gen, N=P.fens.length, ev=new Array(N), bm=new Array(N), ev2=new Array(N).fill(null); let done=0, next=0;
   const lanes=Math.max(1,Math.min(2,((navigator.hardwareConcurrency||2)>=4)?2:1));
   const ES=await engines(lanes); if(my!==gen) throw new Error("cancelled");
@@ -394,17 +397,19 @@ function inbox(autoSync){ setView("inbox"); const R=root(); const a=accts(); con
   const fresh=games&&S.games&&now()-S.games.t<3*6e4;
   if(autoSync!==false&&!fresh) doSync(false); else if(!games) doSync(false); }
 function paintList(games){ const L=$("r2list"); if(!L) return; load();
+  try{ const f=JSON.parse(localStorage.getItem(KEY)||"null"); if(f&&f.an) Object.assign(S.an,f.an); }catch(e){}
   if(!games){ L.innerHTML=`<div class="r2-list"><div class="r2-skel" style="height:220px;border-radius:22px"></div><div class="r2-skel"></div><div class="r2-skel"></div><div class="r2-skel"></div></div>`; return; }
   if(!games.length){ L.innerHTML=`<div class="r2-card"><b>No games found yet</b><p class="r2-sub">Play a game on Chess.com or Lichess, then tap Refresh.</p></div>`; return; }
+  const isReady=id=>!!(S.an&&S.an[id]&&S.an[id].v===2&&S.an[id].d>=DEPTH);
   const g=games[0], o=oppOf(g);
   let h=`<div class="r2-inwrap"><section class="r2-hero" aria-label="Your last game"><div class="r2-k">Your last game</div>
     <div class="r2-vs"><b>vs ${E_(o.n)}</b>${o.r?`<small>(${o.r})</small>`:""}<span class="r2-res ${g.res}">${RES[g.res]}</span></div>
-    <div class="r2-meta"><span>${tcLabel(g.tc,g.cls)}</span>${g.opening?`<span>${IC.book}${E_(g.opening)}</span>`:""}<span>${g.src==="li"?"Lichess":"Chess.com"} · ${ago(g.end)}</span>${S.reviewed[g.id]?`<span style="color:#a7d98b">${IC.check}Reviewed</span>`:""}</div>
+    <div class="r2-meta"><span>${tcLabel(g.tc,g.cls)}</span>${g.opening?`<span>${IC.book}${E_(g.opening)}</span>`:""}<span>${g.src==="li"?"Lichess":"Chess.com"} · ${ago(g.end)}</span>${S.reviewed[g.id]?`<span style="color:#a7d98b">${IC.check}Reviewed</span>`:isReady(g.id)?`<span style="color:var(--r2gold2)">${IC.check}Ready</span>`:""}</div>
     <button type="button" class="r2-cta" data-g="0">${IC.play}Start Review</button></section>`;
   if(games.length>1){ h+=`<div><div class="r2-sec" style="margin-bottom:10px"><span>Recent games</span></div><div class="r2-list">`;
-    games.slice(1,10).forEach((x,j)=>{ const op=oppOf(x), rv=!!S.reviewed[x.id];
+    games.slice(1,10).forEach((x,j)=>{ const op=oppOf(x), rv=!!S.reviewed[x.id], rdy=isReady(x.id);
       h+=`<button type="button" class="r2-row" data-g="${j+1}" aria-label="${rv?"Reviewed":"Unreviewed"} game vs ${E_(op.n)}">${rv?`<span class="r2-done" title="Reviewed">${IC.check}</span>`:`<span class="r2-dot" title="Unreviewed"></span>`}
-        <span><b>vs ${E_(op.n)}${op.r?` <span style="color:var(--r2mute);font-weight:600">(${op.r})</span>`:""}</b><small>${[tcLabel(x.tc,x.cls),x.opening,ago(x.end)].filter(Boolean).map(E_).join(" · ")}</small></span>
+        <span><b>vs ${E_(op.n)}${op.r?` <span style="color:var(--r2mute);font-weight:600">(${op.r})</span>`:""}</b><small>${[tcLabel(x.tc,x.cls),x.opening,ago(x.end),!rv&&rdy?"Ready":null].filter(Boolean).map(E_).join(" · ")}</small></span>
         <span class="r2-res ${x.res}">${RES[x.res]}</span></button>`; });
     h+=`</div></div>`; }
   h+=`</div>`; L.innerHTML=h;
@@ -635,5 +640,6 @@ function rmDraw2(msg,fen){ rmDraw(msg); if(fen){ const x=rmCur(); try{ BD.draw(f
 function rmReveal(){ const x=rmCur(); if(!x) return; RM.show=true; RM.solved=true; srResult(x.id,false); rmDraw(`The move was <b>${E_(x.bestSan)}</b>. ${E_(String(x.expl||"").replace(/^[^—]+— ?/,""))}. It comes back tomorrow.`); }
 
 document.addEventListener("cr-accounts",()=>{ if(PAGE&&PAGE.classList.contains("on")&&VIEW==="inbox") inbox(true); });
+document.addEventListener("r2-pre",()=>{ if(PAGE&&PAGE.classList.contains("on")&&VIEW==="inbox") paintList(cached()); });
 window.CRR2={_spoken:spoken,_voiceScore:voiceScore,open,inbox,rematch,_cur:()=>G&&G.C.mv[G.ply]&&G.C.mv[G.ply].best,_settle:settle,_fromCC:fromCC,_fromLI:fromLI,_dbg:()=>CUR&&CUR.C.mv.filter(Boolean).map(x=>[x.i,x.san,x.k,Math.round(x.loss),Math.round(x.before),Math.round(x.after)].join(" ")),_state:()=>load(),_classify:classify,_explain:explain,_last:null,_dueCount:()=>dueList().length,_weekCount:weekCount,KEY};
 })();
