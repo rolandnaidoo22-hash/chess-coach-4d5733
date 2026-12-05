@@ -156,12 +156,13 @@ const TILES=[
  ["td64","📓","My Tilt Diary",()=>"How you play after a loss",()=>{ setMode("app",true); window.CRMind64&&CRMind64.diary(); }],
  ["kids68","🧒","Kids Mode",()=>"Big buttons, stars, no ratings. For children",()=>{ window.CRKids&&CRKids.open(); },"wide kid68"],
  ["photo68","🖼","My photo board",()=>"Use your own photos for the board and pieces",()=>{ window.CRPhoto&&CRPhoto.open(); }],
+ ["apex95","🏔","ApexEngine",()=>"Your engine: analyse, play it, test it vs Stockfish",()=>{ setMode("app",true); window.CRApex&&CRApex.open(); },"","","apex engine apexengine uci analyse play match stockfish elo"],
  ["set","⚙","Settings",()=>"Username, rating goal, board",()=>{ closeAll(); setMode("set",true); }]];
 const MORE_GROUPS=[
  ["Review",["review2","coach","ask59","review","games","bs64","gc65","trap"]],
  ["Learn",["learn","open52","openlib","lessons","ls64","read52","tf54","kids68"]],
  ["Train",["puzzles","v42pod","bl57","drills","board","free84","study52","brain81"]],
- ["Play",["bots52","play","corban52","ultimo52"]],
+ ["Play",["bots52","play","corban52","ultimo52","apex95"]],
  ["Progress",["progress","v42ch","v46mo","v45","goal","v42xp","td64","photo68"]],
  ["Settings",["set"]]];
 function byId(){ return Object.fromEntries(TILES.map(t=>[t[0],t])); }
