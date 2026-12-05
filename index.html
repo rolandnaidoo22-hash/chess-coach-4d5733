@@ -502,6 +502,7 @@ body.p3d .trboard svg.b3d:not(.flat3d){margin-top:-12%}
   <div class="prow">
    <label>Your username <input id="uname" value="" autocomplete="off" autocapitalize="off"></label>
    <label>You played <select id="side"><option value="auto">Auto-detect</option><option value="w">White</option><option value="b">Black</option></select></label>
+   <label>Engine <select id="revEng"><option value="stockfish">Stockfish</option><option value="apex">ApexEngine</option></select></label>
   </div>
   <div class="prow modes">
    <label class="mode"><input type="radio" name="mode" value="deep" checked> <b>Deep</b> <small>recommended: first look in seconds, then a careful check of the key moments</small></label>
@@ -4822,7 +4823,9 @@ class Engine {
 // (+18 where full SF says +9). Map its centipawns onto the full-engine scale (fitted on the user's games)
 // so grades and accuracy match the Python/full-Stockfish review.
 function liteCp(cp){ const a=Math.abs(cp); return a<=124?cp:Math.sign(cp)*Math.round(3.5*Math.pow(a,0.74)); }
-function scaleScore(sc){ return sc.mate!=null?sc:{cp:liteCp(sc.cp)}; }
+/* v95: ApexEngine (CRApex) reports its own centipawns: only Stockfish's lite net gets rescaled */
+let RAWCP=false;
+function scaleScore(sc){ return sc.mate!=null||RAWCP?sc:{cp:liteCp(sc.cp)}; }
 function toWhite(sc,turn){ sc=scaleScore(sc); return turn==="w"?sc:(sc.mate!=null?{mate:-sc.mate}:{cp:-sc.cp}); }
 async function analyzeGame(pgnText, opts, progress){
   const g=parsePgn(pgnText); const h=g.headers;
@@ -4830,7 +4833,7 @@ async function analyzeGame(pgnText, opts, progress){
   let user=opts.side;
   if(!user||user==="auto"){ user= uname&&black.toLowerCase()===uname?"b":uname&&white.toLowerCase()===uname?"w":"w"; }
   const mode=opts.mode==="quick"?{depth:14,time:900,tdepth:11,ttime:300,label:"Quick",mpv:2}:(window.CREngine?CREngine.review():{depth:18,time:2500,tdepth:13,ttime:700,label:"Deep",mpv:2});
-  const eng=opts.engine; eng.send("ucinewgame"); await eng.ready();
+  const eng=opts.engine; RAWCP=!!eng.raw; eng.send("ucinewgame"); await eng.ready();
   const fens=[g.startFen].concat(g.moves.map(m=>m.after)); const N=fens.length;
   const t0=performance.now();
   /* v67: fast first look at every position, then a careful recheck only where something may have gone wrong */
@@ -4889,7 +4892,7 @@ async function analyzeGame(pgnText, opts, progress){
   const _ob=(window.CRECO&&(!g.startFen||/^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w/.test(g.startFen)))?CRECO.lookup(plies.map(p=>p.san)):null;
   const opening=_ob?_ob.name:h.ECOUrl?h.ECOUrl.split("/").pop().replace(/-/g," "):(h.Opening||"");
   const data={meta:{white,black,white_elo:h.WhiteElo||"",black_elo:h.BlackElo||"",result:h.Result||"*",date:(h.Date||"").replace(/\./g,"-"),
-      termination:h.Termination||"",opening,eco:_ob?_ob.eco:opening?(h.ECO||""):"",link:h.Link||h.Site||"",depth:`${mode.label} (in-browser Stockfish, depth ≤${mode.depth}${reachedDepth?`, typically reached ${reachedDepth}`:""})`,
+      termination:h.Termination||"",opening,eco:_ob?_ob.eco:opening?(h.ECO||""):"",link:h.Link||h.Site||"",depth:`${mode.label} (in-browser ${eng.raw?"ApexEngine":"Stockfish"}, depth ≤${mode.depth}${reachedDepth?`, typically reached ${reachedDepth}`:""})`,
       user_color:user,title:`Game review: ${white} vs ${black}`,source:"browser",time_control:h.TimeControl||""},
     start_fen:g.startFen,plies,summary:{}};
   finishData(data);
@@ -5207,16 +5210,17 @@ async function analyze(pgn){
   let parsed; try{ parsed=Analyzer.parsePgn(pgn); }catch(e){ $("perr").textContent=e.message; return; }
   const uname=$("uname").value.trim(); try{ localStorage.setItem(UKEY,uname); }catch(e){}
   const side=$("side").value, mode=document.querySelector('input[name=mode]:checked').value;
+  const useApex=!!(window.CRApex&&CRApex.reviewChoice()==="apex"); /* v95: engine picked in the form */
   const hw=(parsed.headers.White||"").toLowerCase(), hb=(parsed.headers.Black||"").toLowerCase();
   if(side==="auto"&&uname&&hw!==uname.toLowerCase()&&hb!==uname.toLowerCase()){
     $("perr").textContent=`"${uname}" isn't one of the players (${parsed.headers.White||"?"} vs ${parsed.headers.Black||"?"}). Pick White or Black under "You played", or fix the username.`; return; }
   // v67: this exact game was already reviewed at this strength: open the saved review at once
-  try{ const want=mode==="quick"?/^Quick/:/^(?!Quick)/; const hit=loadGames().find(g=>g.data&&g.data.meta&&(g.data.meta.pgn||"").trim()===pgn&&want.test(g.data.meta.depth||"")&&(side==="auto"||g.data.meta.user_color===side));
+  try{ const want=mode==="quick"?/^Quick/:/^(?!Quick)/; const hit=loadGames().find(g=>g.data&&g.data.meta&&(g.data.meta.pgn||"").trim()===pgn&&want.test(g.data.meta.depth||"")&&/ApexEngine/.test(g.data.meta.depth||"")===useApex&&(side==="auto"||g.data.meta.user_color===side));
     if(hit&&!window.CR67_NOCACHE){ currentId=hit.id; const d=upgrade(hit.data); loadData(d); $("paste").classList.remove("open"); window.scrollTo(0,0); renderGames(); if(window.V42&&V42.toast) V42.toast("Opened your saved review of this game"); return d; } }catch(e){ console.error(e); }
   running=true; cancelFlag=false; $("bAnalyze").disabled=true; keepAwake(true);
   try{
     showProgress({phase:"engine"});
-    const eng=await getEngine();
+    const eng=useApex?await CRApex.reviewEngine():await getEngine();
     const RK="chessReview.v67.run"; let resume=null; try{ const r=JSON.parse(localStorage.getItem(RK)||"null"); if(r&&r.pgn===pgn&&r.mode===mode&&r.side===side) resume=r.st; }catch(e){}
     let lastSave=0, quickShown=false;
     const onSave=st=>{ const now=Date.now(); if(now-lastSave<1500&&st.ph==="p1"&&st.infos.length<st.n) return; lastSave=now; try{ localStorage.setItem(RK,JSON.stringify({pgn,mode,side,uname,at:now,st})); }catch(e){} };
@@ -5233,6 +5237,7 @@ async function analyze(pgn){
     setTimeout(()=>$("prog").classList.remove("on"),2500);
     return d;
   }catch(e){
+    if(useApex) try{ CRApex.dropReviewEngine(); }catch(x){}
     if(String(e.message)==="cancelled"){ $("perr").textContent="Cancelled."; try{ localStorage.removeItem("chessReview.v67.run"); }catch(x){} if(engine){ engine.quit(); engine=null; } }
     else { $("perr").textContent="Something went wrong: "+e.message; console.error(e); if(engine){ engine.quit(); engine=null; } }
     $("prog").classList.remove("on");
@@ -8187,7 +8192,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){let relo
 <script defer src="wish.js?v=49eeba"></script>
 <script defer src="learn.js?v=956c70"></script>
 <script defer src="home89.js?v=b2b5cb"></script>
-<script defer src="home.js?v=4fb10e"></script>
+<script defer src="home.js?v=6b9e8c"></script>
 <script defer src="onboard.js?v=e3a18a"></script>
 <script defer src="v42.js?v=4e22ab"></script>
 <script defer src="assess.js?v=9a2862"></script>
@@ -8238,6 +8243,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){let relo
 <script defer src="free84.js?v=e9a8a9"></script>
 <script defer src="review86.js?v=c12174"></script>
 <script defer src="review92.js?v=c9ed84"></script>
+<script defer src="apex95.js?v=e6bbe5"></script>
 <script type="text/plain" data-lazy="review2" src="review2.js?v=4d8f0a"></script><!-- Review 2: not run here. home.js loads it on first use, so it never slows the first open -->
 </body>
 </html>
